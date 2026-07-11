@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>H1NATAMV • Anime Editor & AMV Creator</title>
+    
+    <!-- Premium Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@500;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- DESIGN TOKENS & SYSTEM --- */
+        :root {
+            --bg-deep: #050505;
+            --bg-card: rgba(15, 23, 42, 0.45);
+            --bg-card-hover: rgba(23, 37, 84, 0.55);
+            --border-glass: rgba(183, 148, 244, 0.15);
+            --border-glow: rgba(139, 233, 253, 0.3);
+            
+            /* Color Palette */
+            --color-primary: #6D5DF6;
+            --color-secondary: #B794F4;
+            --color-accent: #8BE9FD;
+            --color-text-main: #FFFFFF;
+            --color-text-muted: #94A3B8;
+            --color-indigo: #312E81;
+            
+            /* Shadows & Glows */
+            --glow-cyan: 0 0 15px rgba(139, 233, 253, 0.4);
+            --glow-purple: 0 0 25px rgba(109, 93, 246, 0.35);
+            --shadow-premium: 0 20px 50px rgba(0, 0, 0, 0.5);
+            
+            --font-display: 'Syne', sans-serif;
+            --font-sans: 'Space Grotesk', sans-serif;
+            
+            --transition-premium: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* --- RESET & BASIC STYLES --- */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            background-color: var(--bg-deep);
+            color: var(--color-text-main);
+            font-family: var(--font-sans);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Accessibilty */
+        *:focus-visible {
+            outline: 2px solid var(--color-accent);
+            outline-offset: 4px;
+        }
+
+        /* --- HIGH PERFORMANCE BACKGROUND CANVAS --- */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -2;
+            pointer-events: none;
+            background: radial-gradient(circle at 50% 50%, var(--color-indigo) 0%, var(--bg-deep) 100%);
+        }
+
+        /* Static ambient overlay to bind composition together */
+        .ambient-glow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            pointer-events: none;
+            background: 
+                radial-gradient(circle at 15% 20%, rgba(109, 93, 246, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(139, 233, 253, 0.12) 0%, transparent 45%);
+            mix-blend-mode: screen;
+        }
+
+        /* --- CUSTOM CURSOR (DESKTOP ONLY) --- */
+        .custom-cursor {
+            width: 8px;
+            height: 8px;
+            background: var(--color-accent);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            box-shadow: var(--glow-cyan);
+            transition: width 0.2s ease, height 0.2s ease, background-color 0.2s ease;
+        }
+
+        .custom-cursor-glow {
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(139, 233, 253, 0.3);
+            background: rgba(139, 233, 253, 0.03);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9998;
+            transform: translate(-50%, -50%);
+            transition: transform 0.08s cubic-bezier(0.25, 1, 0.5, 1), border-color 0.3s ease;
+        }
+
+        /* --- PRELOADER --- */
+        #preloader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-deep);
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.8s cubic-bezier(0.77, 0, 0.175, 1), visibility 0.8s;
+        }
+
+        .loader-content {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .chakra-spinner {
+            width: 100px;
+            height: 100px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chakra-ring {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            border-top-color: var(--color-primary);
+            animation: spin 2s linear infinite;
+        }
+
+        .chakra-ring-inner {
+            position: absolute;
+            width: 75%;
+            height: 75%;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            border-bottom-color: var(--color-accent);
+            animation: spin-reverse 1.5s linear infinite;
+        }
+
+        .chakra-core {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--color-text-main) 0%, var(--color-secondary) 70%);
+            box-shadow: var(--glow-purple), 0 0 10px #fff;
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        .loader-logo {
+            font-family: var(--font-display);
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: 0.5rem;
+            color: #fff;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+            text-transform: uppercase;
+            animation: text-pulse 2s ease-in-out infinite;
+        }
+
+        .loader-status {
+            font-size: 0.85rem;
+            color: var(--color-text-muted);
+            letter-spacing: 0.2rem;
+            text-transform: uppercase;
+        }
+
+        /* Preloader Interactive Transition State */
+        .loader-btn {
+            background: transparent;
+            border: 1px solid var(--border-glass);
+            color: #fff;
+            padding: 12px 32px;
+            font-family: var(--font-sans);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: var(--transition-premium);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .loader-btn:hover {
+            border-color: var(--color-accent);
+            box-shadow: var(--glow-cyan);
+            transform: translateY(20px) scale(1.05);
+        }
+
+        .loader-btn.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* --- TYPOGRAPHY & HEADER --- */
+        header {
+            width: 100%;
+            padding: 40px 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .logo-container {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+
+        .logo {
+            font-family: var(--font-display);
+            font-size: 3rem;
+            font-weight: 900;
+            letter-spacing: 0.8rem;
+            text-transform: uppercase;
+            color: #fff;
+            text-shadow: var(--glow-purple), 0 0 5px rgba(255, 255, 255, 0.8);
+            position: relative;
+            z-index: 2;
+        }
+
+        .logo-glow-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            font-family: var(--font-display);
+            font-size: 3rem;
+            font-weight: 900;
+            letter-spacing: 0.8rem;
+            text-transform: uppercase;
+            color: var(--color-accent);
+            opacity: 0.6;
+            filter: blur(12px);
+            z-index: 1;
+            animation: ambient-drift 8s ease-in-out infinite alternate;
+        }
+
+        .subtitle {
+            font-family: var(--font-sans);
+            font-size: 0.9rem;
+            font-weight: 500;
+            letter-spacing: 0.4rem;
+            text-transform: uppercase;
+            color: var(--color-text-muted);
+            opacity: 0.9;
+            margin-top: 5px;
+            background: linear-gradient(90deg, #B794F4, #8BE9FD);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* --- MAIN PORTFOLIO LAYOUT --- */
+        main {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex-grow: 1;
+            padding: 20px;
+            z-index: 10;
+        }
+
+        /* --- PROFILE CARD CONTROLLER --- */
+        .profile-container {
+            perspective: 1200px;
+            width: 100%;
+            max-width: 460px;
+            margin: 0 auto;
+        }
+
+        .profile-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: 24px;
+            padding: 45px 35px;
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            box-shadow: var(--shadow-premium), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+            text-align: center;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: border-color 0.5s ease, box-shadow 0.5s ease;
+        }
+
+        .profile-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 24px;
+            padding: 1px;
+            background: linear-gradient(135deg, var(--border-glass), transparent 50%, rgba(139, 233, 253, 0.1));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        .profile-card:hover {
+            border-color: rgba(139, 233, 253, 0.25);
+            box-shadow: var(--shadow-premium), var(--glow-purple);
+        }
+
+        /* Avatar System with Fallback handling */
+        .avatar-wrapper {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            margin: 0 auto 24px;
+        }
+
+        .avatar-glow {
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--color-primary), var(--color-accent));
+            opacity: 0.6;
+            filter: blur(8px);
+            animation: pulse-glow 3s ease-in-out infinite alternate;
+        }
+
+        .avatar-border-ring {
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            padding: 3px;
+            background: linear-gradient(135deg, var(--color-secondary), var(--color-accent));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: spin 6s linear infinite;
+        }
+
+        .avatar-container {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            overflow: hidden;
+            background: rgba(15, 23, 42, 0.9);
+            border: 3px solid #050505;
+            position: relative;
+            z-index: 2;
+        }
+
+        .avatar-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .avatar-img.loaded {
+            opacity: 1;
+        }
+
+        /* Premium Placeholder style while loading or on error */
+        .avatar-fallback {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle, var(--color-indigo) 0%, var(--bg-deep) 100%);
+            color: #fff;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1rem;
+            text-align: center;
+            padding: 10px;
+            z-index: 1;
+            transition: opacity 0.5s ease;
+        }
+
+        .fallback-symbol {
+            font-size: 1.8rem;
+            margin-bottom: 6px;
+            filter: drop-shadow(var(--glow-cyan));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .fallback-text {
+            font-size: 0.6rem;
+            font-weight: 600;
+            color: var(--color-accent);
+            text-shadow: 0 0 5px rgba(139, 233, 253, 0.5);
+            animation: pulse-opacity 2s infinite;
+        }
+
+        /* Identity text styles */
+        .user-tag {
+            font-family: var(--font-sans);
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: 0.1rem;
+            color: #fff;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .badge-list {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            padding: 5px 12px;
+            border-radius: 50px;
+            background: rgba(109, 93, 246, 0.12);
+            border: 1px solid rgba(109, 93, 246, 0.3);
+            color: var(--color-secondary);
+            backdrop-filter: blur(5px);
+        }
+
+        .badge-alt {
+            background: rgba(139, 233, 253, 0.08);
+            border: 1px solid rgba(139, 233, 253, 0.3);
+            color: var(--color-accent);
+        }
+
+        .user-bio {
+            font-family: var(--font-sans);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--color-text-muted);
+            margin-bottom: 25px;
+            font-weight: 400;
+        }
+
+        /* --- STATUS CARD --- */
+        .status-container {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            padding: 10px 18px;
+            margin-bottom: 30px;
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.05);
+        }
+
+        .status-dot-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #10B981;
+            z-index: 2;
+        }
+
+        .status-dot-pulse {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background-color: #10B981;
+            opacity: 0.4;
+            animation: status-ping 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+            z-index: 1;
+        }
+
+        .status-text {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            color: #fff;
+        }
+
+        .chakra-status-bar {
+            width: 80px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .chakra-status-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+            border-radius: 10px;
+            width: 0%; /* Populated in JS for flow animation */
+            transition: width 2s cubic-bezier(0.25, 1, 0.5, 1);
+            box-shadow: 0 0 8px var(--color-accent);
+        }
+
+        /* --- PREMIUM BUTTON DESIGN --- */
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 100%;
+        }
+
+        .premium-btn {
+            position: relative;
+            width: 100%;
+            padding: 16px;
+            border-radius: 14px;
+            border: 1px solid var(--border-glass);
+            background: rgba(15, 23, 42, 0.5);
+            color: #fff;
+            font-family: var(--font-sans);
+            font-size: 0.95rem;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: var(--transition-premium);
+        }
+
+        /* Glass reflection layer */
+        .premium-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transform: skewX(-25deg);
+            transition: 0.75s;
+        }
+
+        .premium-btn:hover::before {
+            left: 150%;
+        }
+
+        .premium-btn:hover {
+            transform: translateY(-4px) scale(1.02);
+            border-color: var(--color-accent);
+            background: var(--bg-card-hover);
+            box-shadow: var(--shadow-premium), 0 0 15px rgba(139, 233, 253, 0.2);
+        }
+
+        .premium-btn:active {
+            transform: translateY(-1px) scale(0.99);
+        }
+
+        /* SVG Logos formatting inside button */
+        .social-logo {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+            transition: transform 0.3s ease;
+        }
+
+        .premium-btn:hover .social-logo {
+            transform: rotate(-8deg) scale(1.15);
+        }
+
+        .btn-text {
+            flex-grow: 1;
+            text-align: left;
+        }
+
+        .btn-arrow {
+            opacity: 0.5;
+            transition: transform 0.3s ease;
+        }
+
+        .premium-btn:hover .btn-arrow {
+            opacity: 1;
+            transform: translateX(4px);
+        }
+
+        /* Ripple Effect elements */
+        .ripple {
+            position: absolute;
+            background: rgba(139, 233, 253, 0.3);
+            border-radius: 50%;
+            transform: scale(0);
+            pointer-events: none;
+            animation: ripple-anim 0.6s linear;
+        }
+
+        /* --- BACKGROUND MUSIC PLAYER --- */
+        .music-widget {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: 50px;
+            padding: 8px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            box-shadow: var(--shadow-premium);
+            z-index: 100;
+            cursor: pointer;
+            user-select: none;
+            transition: var(--transition-premium);
+        }
+
+        .music-widget::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50px;
+            padding: 1px;
+            background: linear-gradient(135deg, var(--border-glass), transparent);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        .music-widget:hover {
+            transform: translateY(-4px) scale(1.05);
+            border-color: var(--color-accent);
+            box-shadow: var(--shadow-premium), var(--glow-cyan);
+        }
+
+        .music-status-icon {
+            width: 16px;
+            height: 16px;
+            fill: #fff;
+            transition: transform 0.3s ease;
+        }
+
+        .music-widget:hover .music-status-icon {
+            transform: scale(1.1);
+        }
+
+        .widget-text-wrapper {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .music-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #fff;
+        }
+
+        .music-tooltip {
+            font-size: 0.65rem;
+            color: var(--color-text-muted);
+            letter-spacing: 0.05em;
+        }
+
+        /* Equalizer Wave effect */
+        .equalizer {
+            display: flex;
+            align-items: flex-end;
+            gap: 2.5px;
+            height: 14px;
+            width: 18px;
+        }
+
+        .eq-bar {
+            width: 2.5px;
+            background-color: var(--color-accent);
+            height: 2px;
+            transition: height 0.15s ease;
+            border-radius: 1px;
+        }
+
+        .equalizer.active .eq-bar {
+            animation: eq-dance 1.2s ease-in-out infinite alternate;
+        }
+
+        .equalizer.active .eq-bar:nth-child(1) { animation-delay: 0.1s; }
+        .equalizer.active .eq-bar:nth-child(2) { animation-delay: 0.3s; }
+        .equalizer.active .eq-bar:nth-child(3) { animation-delay: 0.5s; }
+        .equalizer.active .eq-bar:nth-child(4) { animation-delay: 0.2s; }
+
+        /* Mute/Inactive styling state on error or pause */
+        .music-widget.muted .equalizer {
+            display: none;
+        }
+
+        /* --- FOOTER --- */
+        footer {
+            width: 100%;
+            padding: 40px 20px;
+            text-align: center;
+            z-index: 10;
+        }
+
+        .footer-text {
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            color: var(--color-text-muted);
+            text-shadow: 0 0 10px rgba(183, 148, 244, 0.2);
+            transition: color 0.3s ease;
+        }
+
+        .footer-text:hover {
+            color: #fff;
+            text-shadow: var(--glow-purple);
+        }
+
+        /* --- ANIMATIONS AND KEYFRAMES --- */
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes spin-reverse {
+            100% { transform: rotate(-360deg); }
+        }
+
+        @keyframes pulse-glow {
+            0% { transform: scale(1); box-shadow: 0 0 10px rgba(109, 93, 246, 0.3); }
+            50% { transform: scale(1.05); box-shadow: 0 0 25px rgba(109, 93, 246, 0.6); }
+            100% { transform: scale(1); box-shadow: 0 0 10px rgba(109, 93, 246, 0.3); }
+        }
+
+        @keyframes pulse-opacity {
+            0% { opacity: 0.5; }
+            50% { opacity: 1; }
+            100% { opacity: 0.5; }
+        }
+
+        @keyframes text-pulse {
+            0% { text-shadow: 0 0 15px rgba(255, 255, 255, 0.3); }
+            50% { text-shadow: 0 0 30px rgba(139, 233, 253, 0.7); }
+            100% { text-shadow: 0 0 15px rgba(255, 255, 255, 0.3); }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+            100% { transform: translateY(0px); }
+        }
+
+        @keyframes ambient-drift {
+            0% { filter: blur(12px) hue-rotate(0deg); transform: scale(1); }
+            100% { filter: blur(18px) hue-rotate(45deg); transform: scale(1.05); }
+        }
+
+        @keyframes eq-dance {
+            0% { height: 2px; }
+            100% { height: 14px; }
+        }
+
+        @keyframes ripple-anim {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        @keyframes status-ping {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            100% { transform: scale(2.4); opacity: 0; }
+        }
+
+        /* Scroll Reveal Utility Animations */
+        .fade-up-element {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1), transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .fade-up-element.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* --- ACCESSIBILITY AND PREFERS REDUCED MOTION --- */
+        @media (prefers-reduced-motion: reduce) {
+            *, ::before, ::after {
+                animation-delay: -1ms !important;
+                animation-duration: 1ms !important;
+                animation-iteration-count: 1 !important;
+                background-attachment: initial !important;
+                scroll-behavior: auto !important;
+                transition-duration: 0s !important;
+                transition-delay: 0s !important;
+            }
+            .fade-up-element {
+                opacity: 1 !important;
+                transform: none !important;
+            }
+            .custom-cursor, .custom-cursor-glow {
+                display: none !important;
+            }
+        }
+
+        /* --- RESPONSIVE MEDIA QUERIES --- */
+        @media (max-width: 480px) {
+            .logo {
+                font-size: 2.2rem;
+                letter-spacing: 0.5rem;
+            }
+            .logo-glow-layer {
+                font-size: 2.2rem;
+                letter-spacing: 0.5rem;
+            }
+            .subtitle {
+                font-size: 0.8rem;
+                letter-spacing: 0.25rem;
+            }
+            .profile-card {
+                padding: 35px 20px;
+                border-radius: 20px;
+            }
+            .user-tag {
+                font-size: 1.2rem;
+            }
+            .avatar-wrapper {
+                width: 120px;
+                height: 120px;
+            }
+            .music-widget {
+                bottom: 20px;
+                right: 20px;
+                padding: 6px 14px;
+            }
+            .custom-cursor, .custom-cursor-glow {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HIGH PERFORMANCE CANVAS BACKGROUND -->
+    <canvas id="bg-canvas"></canvas>
+    <div class="ambient-glow"></div>
+
+    <!-- CUSTOM CURSOR -->
+    <div class="custom-cursor" id="custom-cursor"></div>
+    <div class="custom-cursor-glow" id="custom-cursor-glow"></div>
+
+    <!-- EXPERIENCE LOADING SCREEN -->
+    <section id="preloader" role="status" aria-live="polite">
+        <div class="loader-content">
+            <div class="chakra-spinner">
+                <div class="chakra-ring"></div>
+                <div class="chakra-ring-inner"></div>
+                <div class="chakra-core"></div>
+            </div>
+            <div>
+                <h1 class="loader-logo">H1NATAMV</h1>
+                <p class="loader-status" id="load-status">Awakening Chakra...</p>
+            </div>
+            <!-- Beautiful activation flow to allow audio autoplay flawlessly -->
+            <button class="loader-btn" id="enter-btn">ENTER EXPERIENCE</button>
+        </div>
+    </section>
+
+    <!-- PREMIUM HEADER -->
+    <header>
+        <div class="logo-container">
+            <span class="logo-glow-layer" aria-hidden="true">H1NATAMV</span>
+            <span class="logo">H1NATAMV</span>
+        </div>
+        <p class="subtitle">Anime Editor • AMV Creator</p>
+    </header>
+
+    <!-- MAIN PROFILE SECTION -->
+    <main>
+        <div class="profile-container">
+            <section class="profile-card fade-up-element" id="interactive-card">
+                
+                <!-- Avatar block with fallback systems -->
+                <div class="avatar-wrapper">
+                    <div class="avatar-glow"></div>
+                    <div class="avatar-border-ring"></div>
+                    <div class="avatar-container">
+                        <!-- Graceful Fallback Overlay (Shown immediately, hidden on load) -->
+                        <div class="avatar-fallback" id="avatar-fallback">
+                            <!-- Gorgeous Abstract Stylized Lotus/Chakra Glyph representing Hinata -->
+                            <svg class="fallback-symbol" viewBox="0 0 100 100" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="50" cy="50" r="15" stroke-dasharray="4 2" stroke="var(--color-accent)"/>
+                                <path d="M50 15 C45 35, 55 35, 50 15 Z" fill="rgba(183,148,244,0.3)"/>
+                                <path d="M50 85 C45 65, 55 65, 50 85 Z" fill="rgba(183,148,244,0.3)"/>
+                                <path d="M15 50 C35 45, 35 55, 15 50 Z" fill="rgba(183,148,244,0.3)"/>
+                                <path d="M85 50 C65 45, 65 55, 85 50 Z" fill="rgba(183,148,244,0.3)"/>
+                                <path d="M25 25 C40 35, 45 30, 25 25 Z" fill="rgba(139,233,253,0.3)"/>
+                                <path d="M75 75 C60 65, 55 70, 75 75 Z" fill="rgba(139,233,253,0.3)"/>
+                                <path d="M75 25 C60 35, 55 30, 75 25 Z" fill="rgba(139,233,253,0.3)"/>
+                                <path d="M25 75 C40 65, 45 70, 25 75 Z" fill="rgba(139,233,253,0.3)"/>
+                            </svg>
+                            <span class="fallback-text">Byakugan</span>
+                        </div>
+                        <img src="assets/hinata.png" alt="Hinata Hyuga artwork profile" class="avatar-img" id="profile-img">
+                    </div>
+                </div>
+
+                <!-- Username Tag -->
+                <h2 class="user-tag">@h1natamv</h2>
+
+                <!-- Badges -->
+                <div class="badge-list">
+                    <span class="badge">Visual Artist</span>
+                    <span class="badge badge-alt">AMV Creator</span>
+                </div>
+
+                <!-- Biography -->
+                <p class="user-bio">Transforming anime emotions into cinematic AMVs. Sculpting movement, rhythm, and color into beautiful digital experiences.</p>
+
+                <!-- Status Card (Floating concept) -->
+                <div class="status-container">
+                    <div class="status-dot-wrapper">
+                        <div class="status-dot"></div>
+                        <div class="status-dot-pulse"></div>
+                    </div>
+                    <span class="status-text">🟢 Editing</span>
+                    <span class="status-text" style="color: var(--color-accent); margin-left: auto;">Chakra</span>
+                    <div class="chakra-status-bar">
+                        <div class="chakra-status-fill" id="chakra-fill"></div>
+                    </div>
+                </div>
+
+                <!-- Interactive Premium Links -->
+                <div class="btn-group">
+                    <!-- Instagram Premium Button -->
+                    <a href="https://instagram.com/h1natamvc" target="_blank" class="premium-btn" aria-label="Follow me on Instagram @h1natamvc" rel="noopener noreferrer">
+                        <svg class="social-logo" viewBox="0 0 24 24">
+                            <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.051.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
+                        </svg>
+                        <span class="btn-text">Instagram</span>
+                        <span class="btn-arrow" aria-hidden="true">→</span>
+                    </a>
+
+                    <!-- YouTube Premium Button -->
+                    <a href="https://youtube.com/@h1natamv" target="_blank" class="premium-btn" aria-label="Visit my YouTube channel H1NATAMV" rel="noopener noreferrer">
+                        <svg class="social-logo" viewBox="0 0 24 24">
+                            <path d="M23.498 6.163a3.003 3.003 0 00-2.11-2.11C19.517 3.545 12 3.545 12 3.545s-7.517 0-9.388.507a3.003 3.003 0 00-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 002.11 2.11c1.871.507 9.388.507 9.388.507s7.517 0 9.388-.507a3.003 3.003 0 002.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                        </svg>
+                        <span class="btn-text">YouTube</span>
+                        <span class="btn-arrow" aria-hidden="true">→</span>
+                    </a>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- PREMIUM COMPACT BACKGROUND MUSIC WIDGET -->
+    <div class="music-widget muted" id="music-widget" aria-label="Toggle background music" role="button" tabindex="0">
+        <!-- SVG Play / Pause Icon -->
+        <svg class="music-status-icon" id="music-icon" viewBox="0 0 24 24">
+            <!-- Muted state shown initially -->
+            <path id="icon-path" d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM12 4L9.91 6.09 12 8.18V4zm-8.27-.27L2.3 5.15 7.15 10H4v4h3l5 5v-5.15l4.63 4.63c-.61.46-1.28.82-2.03 1.05v2.02c1.28-.29 2.45-.94 3.42-1.83l2.83 2.83 1.42-1.42L3.73 3.73zM12 12V8.18l-3.27 3.27L12 12z"/>
+        </svg>
+        <div class="widget-text-wrapper">
+            <span class="music-title">Suzume No Tojimar</span>
+            <span class="music-tooltip" id="music-tooltip">Music Off</span>
+        </div>
+        <!-- Compact equalizers standard in luxury sites -->
+        <div class="equalizer" id="equalizer">
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+        </div>
+    </div>
+
+    <!-- GLOWING FOOTER -->
+    <footer>
+        <p class="footer-text">© Since 2023 • H1NATAMV</p>
+    </footer>
+
+    <!-- EMBEDDED PRODUCTION ENGINE JS -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            /* --- ASSET PRELOAD & FALLBACK SYSTEM --- */
+            let audioLoaded = false;
+            let imageLoaded = false;
+            let imageError = false;
+
+            const profileImg = document.getElementById('profile-img');
+            const avatarFallback = document.getElementById('avatar-fallback');
+
+            // Attempt to load the premium image
+            profileImg.onload = () => {
+                imageLoaded = true;
+                avatarFallback.style.opacity = '0';
+                profileImg.classList.add('loaded');
+                setTimeout(() => avatarFallback.style.display = 'none', 500);
+            };
+
+            profileImg.onerror = () => {
+                imageError = true;
+                // Graceful fallback display (Keep styling polished)
+                avatarFallback.style.opacity = '1';
+                profileImg.style.display = 'none';
+                console.warn("Avatar image not detected at 'assets/hinata.png'. Beautiful placeholder retained.");
+            };
+
+            // Force load checks
+            if(profileImg.complete) {
+                if(profileImg.naturalWidth > 0) {
+                    profileImg.onload();
+                } else {
+                    profileImg.onerror();
+                }
+            }
+
+            /* --- AUDIO LAYER SYSTEM --- */
+            const audio = new Audio();
+            audio.src = 'assets/music/suzume.mp3';
+            audio.loop = true;
+            audio.volume = 0.4;
+            let isMuted = true;
+            let isAudioActive = false;
+
+            // Audio validation
+            audio.addEventListener('canplaythrough', () => {
+                audioLoaded = true;
+            }, { once: true });
+
+            audio.addEventListener('error', (e) => {
+                console.warn("Audio file 'assets/music/suzume.mp3' not found or failed to load. Operating in elegant muted mode.");
+                document.getElementById('music-widget').style.display = 'none';
+            });
+
+            /* --- PRELOADER TRANSITION LOGIC --- */
+            const preloader = document.getElementById('preloader');
+            const statusText = document.getElementById('load-status');
+            const enterBtn = document.getElementById('enter-btn');
+
+            // Quick timeout transition if resources take too long or loaded fast
+            setTimeout(() => {
+                statusText.style.opacity = '0';
+                setTimeout(() => {
+                    statusText.style.display = 'none';
+                    enterBtn.classList.add('visible');
+                    enterBtn.focus();
+                }, 300);
+            }, 1800);
+
+            // Access point triggers site entrance & audio autoplay attempt
+            enterBtn.addEventListener('click', () => {
+                preloader.style.opacity = '0';
+                preloader.style.pointerEvents = 'none';
+                setTimeout(() => {
+                    preloader.style.display = 'none';
+                    revealProfile();
+                }, 800);
+
+                // Handle first interaction auto-play gracefully
+                initMusicPref();
+            });
+
+            /* --- INTERACTIVE STATS FILL (Chakra bar) --- */
+            function revealProfile() {
+                // Reveal Scroll animation element
+                const card = document.getElementById('interactive-card');
+                card.classList.add('revealed');
+                
+                // Animate status bar
+                setTimeout(() => {
+                    const fill = document.getElementById('chakra-fill');
+                    fill.style.width = '100%';
+                }, 500);
+            }
+
+            /* --- BACKDROP CINEMATIC CANVAS SYSTEM --- */
+            const canvas = document.getElementById('bg-canvas');
+            const ctx = canvas.getContext('2d');
+
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            const sakuraPetals = [];
+            const dustParticles = [];
+            const energyWaves = [];
+            let mouseX = 0;
+            let mouseY = 0;
+            let targetMouseX = 0;
+            let targetMouseY = 0;
+
+            // Handle Resize efficiently
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            }, { passive: true });
+
+            // Tracking Mouse movement (For Parallax and Custom Cursor)
+            window.addEventListener('mousemove', (e) => {
+                targetMouseX = e.clientX;
+                targetMouseY = e.clientY;
+            }, { passive: true });
+
+            // Config Object for particles
+            const config = {
+                sakuraCount: Math.min(18, Math.floor(width / 80)),
+                dustCount: Math.min(45, Math.floor(width / 30)),
+                chakraWaveLines: 3
+            };
+
+            // Sakura Petal Prototype
+            class SakuraPetal {
+                constructor() {
+                    this.reset();
+                    this.y = Math.random() * height; // Distribute initially
+                }
+
+                reset() {
+                    this.x = Math.random() * width;
+                    this.y = -20;
+                    this.size = Math.random() * 8 + 5;
+                    this.speedX = Math.random() * 1.5 - 0.5;
+                    this.speedY = Math.random() * 1.2 + 0.8;
+                    this.angle = Math.random() * Math.PI * 2;
+                    this.spinSpeed = Math.random() * 0.02 - 0.01;
+                    this.opacity = Math.random() * 0.4 + 0.3;
+                }
+
+                update() {
+                    this.y += this.speedY;
+                    this.x += this.speedX + Math.sin(this.angle) * 0.4;
+                    this.angle += this.spinSpeed;
+
+                    // Parallax influence
+                    const dx = (targetMouseX - width/2) * 0.015;
+                    const dy = (targetMouseY - height/2) * 0.015;
+                    this.x += (dx - this.x * 0.0001);
+
+                    if (this.y > height + 20 || this.x < -20 || this.x > width + 20) {
+                        this.reset();
+                    }
+                }
+
+                draw() {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(this.angle);
+                    ctx.beginPath();
+                    
+                    // Craft elegant Sakura petal using bezier curves
+                    ctx.moveTo(0, 0);
+                    ctx.bezierCurveTo(-this.size/2, -this.size/2, -this.size/2, -this.size, 0, -this.size * 1.2);
+                    ctx.bezierCurveTo(this.size/2, -this.size, this.size/2, -this.size/2, 0, 0);
+                    
+                    ctx.fillStyle = `rgba(183, 148, 244, ${this.opacity})`; // Soft Lavender/Pink theme
+                    ctx.fill();
+                    
+                    // Subtle highlights
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${this.opacity * 0.4})`;
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            // Purple Ambient Dust
+            class AmbientDust {
+                constructor() {
+                    this.x = Math.random() * width;
+                    this.y = Math.random() * height;
+                    this.size = Math.random() * 3 + 1;
+                    this.speedY = -(Math.random() * 0.4 + 0.1);
+                    this.speedX = Math.random() * 0.4 - 0.2;
+                    this.opacity = Math.random() * 0.5 + 0.2;
+                    this.pulseSpeed = Math.random() * 0.02 + 0.01;
+                    this.pulseDir = 1;
+                }
+
+                update() {
+                    this.y += this.speedY;
+                    this.x += this.speedX;
+
+                    // Parallax
+                    const dx = (targetMouseX - width/2) * 0.03;
+                    const dy = (targetMouseY - height/2) * 0.03;
+                    this.x += (dx - this.x * 0.0001) * 0.1;
+
+                    // Pulse opacity elegantly
+                    this.opacity += this.pulseSpeed * this.pulseDir;
+                    if (this.opacity > 0.8 || this.opacity < 0.1) {
+                        this.pulseDir *= -1;
+                    }
+
+                    if (this.y < -10) {
+                        this.y = height + 10;
+                        this.x = Math.random() * width;
+                    }
+                    if (this.x < -10 || this.x > width + 10) {
+                        this.x = Math.random() * width;
+                    }
+                }
+
+                draw() {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(109, 93, 246, ${this.opacity})`;
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = 'var(--color-primary)';
+                    ctx.fill();
+                    ctx.shadowBlur = 0; // Reset shadow for draw optimization
+                }
+            }
+
+            // Elegant Chakra waves mimicking spiritual paths
+            class ChakraWave {
+                constructor(offsetY, color) {
+                    this.offsetY = offsetY;
+                    this.color = color;
+                    this.phase = Math.random() * 100;
+                    this.speed = 0.003 + Math.random() * 0.002;
+                    this.amplitude = 15 + Math.random() * 15;
+                    this.frequency = 0.002;
+                }
+
+                draw() {
+                    this.phase += this.speed;
+                    ctx.beginPath();
+                    ctx.strokeStyle = this.color;
+                    ctx.lineWidth = 1;
+                    
+                    // Gentle wave generation across full width
+                    for (let x = 0; x < width; x += 15) {
+                        const y = this.offsetY + Math.sin(x * this.frequency + this.phase) * this.amplitude + Math.cos(x * 0.005 - this.phase) * 5;
+                        if (x === 0) {
+                            ctx.moveTo(x, y);
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                    }
+                    ctx.stroke();
+                }
+            }
+
+            // Initialize Background Elements
+            for (let i = 0; i < config.sakuraCount; i++) {
+                sakuraPetals.push(new SakuraPetal());
+            }
+
+            for (let i = 0; i < config.dustCount; i++) {
+                dustParticles.push(new AmbientDust());
+            }
+
+            energyWaves.push(new ChakraWave(height * 0.7, 'rgba(139, 233, 253, 0.05)'));
+            energyWaves.push(new ChakraWave(height * 0.75, 'rgba(109, 93, 246, 0.03)'));
+
+            // High FPS render loop utilizing requestAnimationFrame
+            function tick() {
+                // Clear and overlay gradient
+                ctx.fillStyle = 'rgba(5, 5, 5, 0.15)'; // Gentle trail blend
+                ctx.fillRect(0, 0, width, height);
+
+                // Smooth mouse interpolation (LERP)
+                mouseX += (targetMouseX - mouseX) * 0.08;
+                mouseY += (targetMouseY - mouseY) * 0.08;
+
+                // Ambient gradient dynamic movement
+                const gradient = ctx.createRadialGradient(mouseX, mouseY, 10, width/2, height/2, width * 0.8);
+                gradient.addColorStop(0, 'rgba(49, 46, 129, 0.2)');
+                gradient.addColorStop(0.5, 'rgba(15, 23, 42, 0.05)');
+                gradient.addColorStop(1, 'rgba(5, 5, 5, 0)');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, width, height);
+
+                // Draw and Update waves
+                energyWaves.forEach(wave => wave.draw());
+
+                // Draw and Update dust
+                dustParticles.forEach(dust => {
+                    dust.update();
+                    dust.draw();
+                });
+
+                // Draw and Update sakura
+                sakuraPetals.forEach(petal => {
+                    petal.update();
+                    petal.draw();
+                });
+
+                requestAnimationFrame(tick);
+            }
+
+            // Trigger Canvas loop once setup completes
+            requestAnimationFrame(tick);
+
+            /* --- CUSTOM CURSOR RENDERING (DESKTOP) --- */
+            const cursor = document.getElementById('custom-cursor');
+            const cursorGlow = document.getElementById('custom-cursor-glow');
+
+            // Handle touch detection to disable custom cursor on mobile cleanly
+            if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+                cursor.style.display = 'none';
+                cursorGlow.style.display = 'none';
+            } else {
+                let curX = 0, curY = 0;
+                let curGlowX = 0, curGlowY = 0;
+
+                window.addEventListener('mousemove', (e) => {
+                    targetMouseX = e.clientX;
+                    targetMouseY = e.clientY;
+                }, { passive: true });
+
+                // Smooth loop tracking cursor LERP
+                function updateCursor() {
+                    curX += (targetMouseX - curX) * 0.2;
+                    curY += (targetMouseY - curY) * 0.2;
+                    curGlowX += (targetMouseX - curGlowX) * 0.1;
+                    curGlowY += (targetMouseY - curGlowY) * 0.1;
+
+                    cursor.style.left = `${curX}px`;
+                    cursor.style.top = `${curY}px`;
+                    cursorGlow.style.left = `${curGlowX}px`;
+                    cursorGlow.style.top = `${curGlowY}px`;
+
+                    requestAnimationFrame(updateCursor);
+                }
+                requestAnimationFrame(updateCursor);
+
+                // Add scaling interactions when hovering buttons
+                const targetInteractive = document.querySelectorAll('.premium-btn, .music-widget, #enter-btn');
+                targetInteractive.forEach(el => {
+                    el.addEventListener('mouseenter', () => {
+                        cursor.style.transform = 'translate(-50%, -50%) scale(1.8)';
+                        cursor.style.backgroundColor = 'var(--color-secondary)';
+                        cursorGlow.style.transform = 'translate(-50%, -50%) scale(0.6)';
+                        cursorGlow.style.borderColor = 'var(--color-secondary)';
+                    });
+                    el.addEventListener('mouseleave', () => {
+                        cursor.style.transform = 'translate(-50%, -50%) scale(1)';
+                        cursor.style.backgroundColor = 'var(--color-accent)';
+                        cursorGlow.style.transform = 'translate(-50%, -50%) scale(1)';
+                        cursorGlow.style.borderColor = 'rgba(139, 233, 253, 0.3)';
+                    });
+                });
+            }
+
+            /* --- CARD 3D TILT EFFECT --- */
+            const card = document.getElementById('interactive-card');
+            if (window.innerWidth > 768) {
+                card.addEventListener('mousemove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+
+                    // Normalize to (-1 to 1) values
+                    const xc = ((rect.width / 2) - x) / (rect.width / 2);
+                    const yc = (((rect.height / 2) - y) / (rect.height / 2)) * -1;
+
+                    // Scale tilt response for elegance (max 6 degrees)
+                    card.style.transform = `perspective(1000px) rotateY(${xc * -6}deg) rotateX(${yc * 6}deg) scale3d(1.01, 1.01, 1.01)`;
+                });
+
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = 'perspective(1000px) rotateY(0deg) rotateX(0deg) scale3d(1, 1, 1)';
+                });
+            }
+
+            /* --- PREMIUM BUTTON RIPPLE EFFECT --- */
+            const buttons = document.querySelectorAll('.premium-btn, .loader-btn');
+            buttons.forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    const rect = this.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+
+                    const ripple = document.createElement('span');
+                    ripple.classList.add('ripple');
+                    ripple.style.left = `${x}px`;
+                    ripple.style.top = `${y}px`;
+
+                    this.appendChild(ripple);
+                    setTimeout(() => ripple.remove(), 600);
+                });
+            });
+
+            /* --- MUSIC CONTROL FLOW --- */
+            const musicWidget = document.getElementById('music-widget');
+            const iconPath = document.getElementById('icon-path');
+            const equalizer = document.getElementById('equalizer');
+            const musicTooltip = document.getElementById('music-tooltip');
+
+            // SVG Paths for state transformations
+            const svgMute = "M16.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM12 4L9.91 6.09 12 8.18V4zm-8.27-.27L2.3 5.15 7.15 10H4v4h3l5 5v-5.15l4.63 4.63c-.61.46-1.28.82-2.03 1.05v2.02c1.28-.29 2.45-.94 3.42-1.83l2.83 2.83 1.42-1.42L3.73 3.73zM12 12V8.18l-3.27 3.27L12 12z";
+            const svgPlay = "M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z";
+
+            // Initialize preferences based on state memory
+            function initMusicPref() {
+                const musicPref = localStorage.getItem('h1nata_music_pref');
+                
+                // Actively try starting music if user preference says 'playing'
+                if (musicPref === 'playing') {
+                    playMusic();
+                } else {
+                    pauseMusic();
+                }
+            }
+
+            function playMusic() {
+                isMuted = false;
+                audio.play().then(() => {
+                    musicWidget.classList.remove('muted');
+                    equalizer.classList.add('active');
+                    iconPath.setAttribute('d', svgPlay);
+                    musicTooltip.innerText = "Music On";
+                    localStorage.setItem('h1nata_music_pref', 'playing');
+                }).catch(err => {
+                    // Force pause state if browser blocks playback
+                    pauseMusic();
+                    console.log("Interactive playback action requested for state sync.");
+                });
+            }
+
+            function pauseMusic() {
+                isMuted = true;
+                audio.pause();
+                musicWidget.classList.add('muted');
+                equalizer.classList.remove('active');
+                iconPath.setAttribute('d', svgMute);
+                musicTooltip.innerText = "Music Off";
+                localStorage.setItem('h1nata_music_pref', 'paused');
+            }
+
+            // Setup Widget Click Controls
+            musicWidget.addEventListener('click', () => {
+                if (isMuted) {
+                    playMusic();
+                } else {
+                    pauseMusic();
+                }
+            });
+
+            // Keyboard accessibility controls for widget
+            musicWidget.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    musicWidget.click();
+                }
+            });
+
+        });
+    </script>
+</body>
+</html>
+
